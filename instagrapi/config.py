@@ -4,6 +4,14 @@ API_DOMAIN = "i.instagram.com"
 # Android (26/8.0.0;
 # 480dpi; 1080x1920; Xiaomi;
 # MI 5s; capricorn; qcom; en_US; 205280538)
+# user agents you could find here: https://useragents.io/explore/browsers/types/application/maker/facebook-ec4
+# Instagram 411.0.0.23.257 Android (31/12; 440dpi; 1080x2340; Xiaomi/Redmi; M2003J15SC; merlin; mt6768; en_IN; 856095356)
+# Instagram 309.0.0.40.113 Android (34/14; 420dpi; 1080x2219; Google/google; Pixel 7a; lynx; lynx; en_US; 536988435)
+#
+# reference from the app (i've scraped it myself):
+# <Instagram 416.0.0.47.66 Android (35/15; 416dpi; 1080x2400; Genymobile/Google; Pixel 7; motion_phone_arm64; vbox86; en_US; 879745420)
+# model is <Pixel 7> and device is an codename <panther>
+# look up codenames: https://wiki.lineageos.org/devices/
 USER_AGENT_BASE = (
     "Instagram {app_version} "
     "Android ({android_version}/{android_release}; "
@@ -13,25 +21,21 @@ USER_AGENT_BASE = (
 
 # Default device profile (hardware/system) and app version settings.
 DEVICE_SETTINGS = {
-    "android_version": 26,
-    "android_release": "8.0.0",
-    "dpi": "480dpi",
-    "resolution": "1080x1920",
-    "manufacturer": "Google",
-    "device": "Pixel",
-    "model": "Pixel 4",
-    "cpu": "qcom",
+    "android_version": 35,
+    "android_release": "15",
+    "dpi": "416dpi",
+    "resolution": "1080x2400",
+    "manufacturer": "Google/google",
+    # Google/google or Google
+    "device": "Pixel 7",
+    "model": "panther",
+    "cpu": "panther",
 }
 APP_SETTINGS = {
-    "364.0.0.35.86": {
-        "app_version": "364.0.0.35.86",
-        "version_code": "374010953",
-        "bloks_versioning_id": "8ccf54aad76788a6ca03ddfc33afcdcf692f2f5a3ba814ea73d5facba7fa2c2d",
-    },
-    "385.0.0.47.74": {
-        "app_version": "385.0.0.47.74",
-        "version_code": "378906843",
-        "bloks_versioning_id": "a8973d49a9cc6a6f65a4997c10216ce2a06f65a517010e64885e92029bb19221",
+    "416.0.0.47.66": {
+        "app_version": "416.0.0.47.66",
+        "version_code": "879745420",
+        "bloks_versioning_id": "02aa82d2510c3c91e0f953bebbdd0b36aedd15b580d2f6557e7b4b3b116ee5a3",
     },
 }
 

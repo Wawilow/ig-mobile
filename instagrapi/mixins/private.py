@@ -1,4 +1,5 @@
 import json
+import secrets
 import logging
 import random
 import time
@@ -167,6 +168,7 @@ class PrivateRequestMixin:
             "X-IG-Android-ID": self.android_device_id,
             "X-IG-Timezone-Offset": str(self.timezone_offset),
             "X-IG-Connection-Type": "WIFI",
+            "X-FB-Network-Properties": "Wifi;Validated;",
             "X-IG-Capabilities": "3brTv10=",  # "3brTvwE=" in instabot
             "X-IG-App-ID": self.app_id,
             "Priority": "u=3",
@@ -181,9 +183,13 @@ class PrivateRequestMixin:
             # "Cache-Control": "no-cache",
             "X-FB-Client-IP": "True",
             "X-FB-Server-Cluster": "True",
+            "X-Tigon-Is-Retry": "False",
+            "X-Bloks-Prism-Extended-Palette-Indigo": "true",
+            "x-fb-congestion-signal": "0",
             "IG-INTENDED-USER-ID": str(self.user_id or 0),
             "X-IG-Nav-Chain": "9MV:self_profile:2,ProfileMediaTabFragment:self_profile:3,9Xf:self_following:4",
             "X-IG-SALT-IDS": str(random.randint(1061162222, 1061262222)),
+            "x-fb-conn-uuid-client": str(format(int(secrets.token_hex(16), 16), "x")),
         }
         if self.user_id:
             next_year = time.time() + 31536000  # + 1 year in seconds
