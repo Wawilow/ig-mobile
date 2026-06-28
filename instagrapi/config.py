@@ -12,6 +12,11 @@ API_DOMAIN = "i.instagram.com"
 # <Instagram 416.0.0.47.66 Android (35/15; 416dpi; 1080x2400; Genymobile/Google; Pixel 7; motion_phone_arm64; vbox86; en_US; 879745420)
 # model is <Pixel 7> and device is an codename <panther>
 # look up codenames: https://wiki.lineageos.org/devices/
+
+# Instagram 428.0.0.47.67
+# Android (34/14;
+# 480dpi; 1344x2992; Google/google;
+# Pixel 8 Pro; husky; husky; en_US; 961145276)
 USER_AGENT_BASE = (
     "Instagram {app_version} "
     "Android ({android_version}/{android_release}; "
@@ -23,28 +28,41 @@ USER_AGENT_BASE = (
 DEVICE_SETTINGS = {
     "android_version": 35,
     "android_release": "15",
-    "dpi": "416dpi",
+    "dpi": "480dpi",
     "resolution": "1080x2400",
     "manufacturer": "Google/google",
-    # Google/google or Google
-    "device": "Pixel 7",
-    "model": "panther",
+    "device": "panther",
+    "model": "Pixel 7",
     "cpu": "panther",
 }
+DEFAULT_APP_VERSION = "428.0.0.47.67"
 APP_SETTINGS = {
     "416.0.0.47.66": {
         "app_version": "416.0.0.47.66",
         "version_code": "879745420",
         "bloks_versioning_id": "02aa82d2510c3c91e0f953bebbdd0b36aedd15b580d2f6557e7b4b3b116ee5a3",
     },
+    "428.0.0.47.67": {
+        "app_version": "428.0.0.47.67",
+        "version_code": "961145276",
+        "bloks_versioning_id": "7189b949425f9bf80ea8bd880cf5a3080b292d9b1c4b38a18d112f7c4b71e7a8",
+    },
+    "364.0.0.35.86": {
+        "app_version": "364.0.0.35.86",
+        "version_code": "374010953",
+        "bloks_versioning_id": "8ccf54aad76788a6ca03ddfc33afcdcf692f2f5a3ba814ea73d5facba7fa2c2d",
+    },
+    "385.0.0.47.74": {
+        "app_version": "385.0.0.47.74",
+        "version_code": "378906843",
+        "bloks_versioning_id": "a8973d49a9cc6a6f65a4997c10216ce2a06f65a517010e64885e92029bb19221",
+    },
 }
 
 # Instagram 76.0.0.15.395 (iPhone9,2; iOS 10_0_2; en_US; en-US; scale=2.61; 1080x1920) AppleWebKit/420+
 # Instagram 208.0.0.32.135 (iPhone; iOS 14_7_1; en_US; en-US; scale=2.61; 1080x1920) AppleWebKit/605.1.15
 
-SOFTWARE = (
-    "{model}-user+{android_release}+OPR1.170623.032+V10.2.3.0.OAGMIXM+release-keys"
-)
+SOFTWARE = "{model}-user+{android_release}+OPR1.170623.032+V10.2.3.0.OAGMIXM+release-keys"
 
 # QUERY_HASH_PROFILE = 'c9100bf9110dd6361671f113dd02e7d6'
 # QUERY_HASH_MEDIAS = '42323d64886122307be10013ad2dcc44'

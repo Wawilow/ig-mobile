@@ -1,14 +1,16 @@
 import json
-from json.decoder import JSONDecodeError
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Literal, Optional, Union
 
 import pycurl_requests as requests
 
 from instagrapi.exceptions import ClientError, ClientLoginRequired
 from instagrapi.extractors import extract_account, extract_user_short
 from instagrapi.types import Account, UserShort
-from instagrapi.utils import dumps, gen_token, generate_signature
+from instagrapi.utils.auth import gen_token, generate_signature
+from instagrapi.utils.serialization import dumps
+
+ProfessionalAccountType = Literal[2, 3]
 
 
 class AccountMixin:
@@ -16,40 +18,42 @@ class AccountMixin:
     Helper class to manage your account
     """
 
-    def reset_password(self, username: str) -> Dict:
+    def send_password_reset(self, identifier: str, recaptcha_challenge_field: str = "") -> Dict:
         """
-        Reset your password
+        Send a password reset link or code to the account email or phone.
+
+        Parameters
+        ----------
+        identifier: str
+            Username, email address, or phone number for the account.
+        recaptcha_challenge_field: str, default ""
+            Recaptcha challenge token when Instagram asks for one.
 
         Returns
         -------
         Dict
             Jsonified response from Instagram
         """
-        response = requests.post(
+        csrf_token = self.public.cookies.get("csrftoken") or gen_token()
+        return self.public_request(
             "https://www.instagram.com/accounts/account_recovery_send_ajax/",
-            data={"email_or_username": username, "recaptcha_challenge_field": ""},
+            data={"email_or_username": identifier, "recaptcha_challenge_field": recaptcha_challenge_field},
             headers={
                 "x-requested-with": "XMLHttpRequest",
-                "x-csrftoken": gen_token(),
-                "Connection": "Keep-Alive",
-                "Accept": "*/*",
-                "Accept-Encoding": "gzip,deflate",
-                "Accept-Language": "en-US",
-                "User-Agent": (
-                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_6) "
-                    "AppleWebKit/605.1.15 (KHTML, like Gecko) "
-                    "Version/11.1.2 Safari/605.1.15"
-                ),
+                "x-csrftoken": csrf_token,
             },
-            proxies=self.public.proxies,
-            timeout=self.request_timeout,
+            return_json=True,
+            update_headers=False,
         )
-        try:
-            return response.json()
-        except JSONDecodeError as e:
-            if "/login/" in response.url:
-                raise ClientLoginRequired(e, response=response)
-            raise ClientError(e, response=response)
+
+    def reset_password(self, username: str) -> Dict:
+        """
+        Send a password reset link or code.
+
+        This method is kept for backward compatibility. Use
+        :meth:`send_password_reset` in new code.
+        """
+        return self.send_password_reset(username)
 
     def account_info(self) -> Account:
         """
@@ -62,6 +66,102 @@ class AccountMixin:
         """
         result = self.private_request("accounts/current_user/?edit=true")
         return extract_account(result["user"])
+
+    def account_convert_to_professional(
+        self,
+        to_account_type: ProfessionalAccountType = 3,
+        category_id: Union[str, int] = "2347428775505624",
+        should_show_category: bool = True,
+        should_show_public_contacts: bool = False,
+        entry_point: str = "setting",
+        creator_destination_migration: bool = False,
+        extra_data: Optional[Dict] = None,
+    ) -> Account:
+        """
+        Convert the current account to a professional account.
+
+        Parameters
+        ----------
+        to_account_type: Literal[2, 3], default 3
+            Instagram professional account type. ``2`` is business and ``3`` is creator.
+        category_id: str or int, default "2347428775505624"
+            Professional category id selected during conversion.
+        should_show_category: bool, default True
+            Whether to show the category on the profile.
+        should_show_public_contacts: bool, default False
+            Whether to show public contact buttons on the profile.
+        entry_point: str, default "setting"
+            Instagram entry point name sent with the conversion request.
+        creator_destination_migration: bool, default False
+            Preserve Instagram's creator migration flag for compatible request shape.
+        extra_data: Dict, optional
+            Additional fields to merge into the conversion payload.
+
+        Returns
+        -------
+        Account
+            Refreshed account info after the conversion request.
+        """
+        if to_account_type not in (2, 3):
+            raise ValueError("to_account_type must be 2 (business) or 3 (creator)")
+        data = {
+            "entry_point": entry_point,
+            "creator_destination_migration": self._account_bool_value(creator_destination_migration),
+            "to_account_type": str(to_account_type),
+            "category_id": str(category_id),
+            "should_show_category": self._account_bool_flag(should_show_category),
+            "should_show_public_contacts": self._account_bool_flag(should_show_public_contacts),
+        }
+        data.update(extra_data or {})
+        self.private_request(
+            "business/account/convert_account/",
+            data=self.with_default_data(data),
+        )
+        return self.account_info()
+
+    def account_convert_to_business(
+        self,
+        category_id: Union[str, int] = "2347428775505624",
+        should_show_category: bool = True,
+        should_show_public_contacts: bool = False,
+        **kwargs,
+    ) -> Account:
+        """
+        Convert the current account to a business professional account.
+        """
+        return self.account_convert_to_professional(
+            to_account_type=2,
+            category_id=category_id,
+            should_show_category=should_show_category,
+            should_show_public_contacts=should_show_public_contacts,
+            **kwargs,
+        )
+
+    def account_convert_to_creator(
+        self,
+        category_id: Union[str, int] = "2347428775505624",
+        should_show_category: bool = True,
+        should_show_public_contacts: bool = False,
+        **kwargs,
+    ) -> Account:
+        """
+        Convert the current account to a creator professional account.
+        """
+        return self.account_convert_to_professional(
+            to_account_type=3,
+            category_id=category_id,
+            should_show_category=should_show_category,
+            should_show_public_contacts=should_show_public_contacts,
+            **kwargs,
+        )
+
+    @staticmethod
+    def _account_bool_flag(value: bool) -> str:
+        return "1" if value else "0"
+
+    @staticmethod
+    def _account_bool_value(value: bool) -> str:
+        return "true" if value else "false"
 
     def change_password(
         self,
@@ -106,14 +206,9 @@ class AccountMixin:
 
     def remove_bio_links(self, link_ids: list[int]) -> dict:
         signed_body = {
-            "signed_body": "SIGNATURE."
-            + json.dumps(
-                {"_uid": self.user_id, "_uuid": self.uuid, "link_ids": link_ids}
-            )
+            "signed_body": "SIGNATURE." + json.dumps({"_uid": self.user_id, "_uuid": self.uuid, "link_ids": link_ids})
         }
-        return self.private_request(
-            "accounts/remove_bio_links/", data=signed_body, with_signature=False
-        )
+        return self.private_request("accounts/remove_bio_links/", data=signed_body, with_signature=False)
 
     def set_external_url(self, external_url) -> dict:
         """
@@ -121,9 +216,7 @@ class AccountMixin:
         """
         data = dumps(
             {
-                "updated_links": dumps(
-                    [{"url": external_url, "title": "", "link_type": "external"}]
-                ),
+                "updated_links": dumps([{"url": external_url, "title": "", "link_type": "external"}]),
                 "_uid": self.user_id,
                 "_uuid": self.uuid,
             }
@@ -187,9 +280,7 @@ class AccountMixin:
             "can_add_additional_totp_seed": false
             }
         """
-        return self.private_request(
-            "accounts/account_security_info/", self.with_default_data({})
-        )
+        return self.private_request("accounts/account_security_info/", self.with_default_data({}))
 
     def account_edit(self, **data: Dict) -> Account:
         """
@@ -230,9 +321,7 @@ class AccountMixin:
             # Instagram original field-name for full user name is "first_name"
             data["first_name"] = full_name
         # Biography with entities (markup)
-        result = self.private_request(
-            "accounts/edit_profile/", self.with_default_data(data)
-        )
+        result = self.private_request("accounts/edit_profile/", self.with_default_data(data))
         biography = data.get("biography")
         if biography:
             self.account_set_biography(biography)
@@ -253,9 +342,7 @@ class AccountMixin:
             A boolean value
         """
         data = {"logged_in_uids": dumps([str(self.user_id)]), "raw_text": biography}
-        result = self.private_request(
-            "accounts/set_biography/", self.with_default_data(data)
-        )
+        result = self.private_request("accounts/set_biography/", self.with_default_data(data))
         return result["status"] == "ok"
 
     def account_change_picture(self, path: Path) -> UserShort:
@@ -292,9 +379,7 @@ class AccountMixin:
         -------
         dict
         """
-        return self.private_request(
-            "news/inbox/", params={"mark_as_seen": mark_as_seen}
-        )
+        return self.private_request("news/inbox/", params={"mark_as_seen": mark_as_seen})
 
     def send_confirm_email(self, email: str) -> dict:
         """
@@ -311,9 +396,27 @@ class AccountMixin:
         """
         return self.private_request(
             "accounts/send_confirm_email/",
-            self.with_extra_data(
-                {"send_source": "personal_information", "email": email}
-            ),
+            self.with_extra_data({"send_source": "personal_information", "email": email}),
+        )
+
+    def confirm_email(self, email: str, code: str) -> dict:
+        """
+        Confirm new email address by code
+
+        Parameters
+        ----------
+        email: str
+            Email address
+        code: str
+            Confirmation code
+
+        Returns
+        -------
+        dict
+        """
+        return self.private_request(
+            "accounts/verify_email_code/",
+            self.with_extra_data({"email": email, "code": code}),
         )
 
     def send_confirm_phone_number(self, phone_number: str) -> dict:
@@ -338,4 +441,30 @@ class AccountMixin:
                     "phone_number": phone_number,
                 }
             ),
+        )
+
+    def confirm_phone_number(self, phone_number: str, code: str, has_sms_consent: bool = False) -> dict:
+        """
+        Confirm new phone number by SMS code
+
+        Parameters
+        ----------
+        phone_number: str
+            Phone number
+        code: str
+            Confirmation code
+        has_sms_consent: bool, default False
+            Whether to include Instagram's SMS consent flag
+
+        Returns
+        -------
+        dict
+            Jsonified response from Instagram
+        """
+        data = {"phone_number": phone_number, "verification_code": code}
+        if has_sms_consent:
+            data["has_sms_consent"] = "true"
+        return self.private_request(
+            "accounts/verify_sms_code/",
+            self.with_extra_data(data),
         )
