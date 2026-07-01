@@ -163,7 +163,7 @@ class PublicRequestMixin:
                 ) from exc
             adapter = CurlCffiAdapter(impersonate_browser_type=self.public_transport_impersonate)
         else:
-            adapter = HTTPAdapter(max_retries=self._build_public_session_retry_strategy())
+            adapter = requests.adapters.HTTPAdapter(max_retries=self._build_public_session_retry_strategy())
         self.public.mount("https://", adapter)
         self.public.mount("http://", adapter)
 

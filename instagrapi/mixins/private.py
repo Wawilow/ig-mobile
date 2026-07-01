@@ -180,7 +180,7 @@ class PrivateRequestMixin:
             )
 
     def _configure_private_session_retry(self):
-        adapter = HTTPAdapter(max_retries=self._build_private_session_retry_strategy())
+        adapter = requests.adapters.HTTPAdapter(max_retries=self._build_private_session_retry_strategy())
         self.private.mount("https://", adapter)
         self.private.mount("http://", adapter)
 
